@@ -383,9 +383,8 @@ function initializeAudioPlayer() {
     const playIcon = playPauseBtn.querySelector('.play-icon');
     const muteIcon = muteBtn.querySelector('.mute-icon');
     
-    // Load user preferences from localStorage
-    let isPlaying = localStorage.getItem('audioPlaying') !== 'false'; // Default to true
-    let isMuted = localStorage.getItem('audioMuted') === 'true'; // Default to false
+    let isPlaying = false;
+    let isMuted = false;
     let isDragging = false;
     
     // Format time helper function
@@ -417,8 +416,6 @@ function initializeAudioPlayer() {
             audio.pause();
             playIcon.textContent = '▶️';
             isPlaying = false;
-            // Save preference
-            localStorage.setItem('audioPlaying', 'false');
         } else {
             audio.play().catch(e => {
                 console.log('Audio play failed:', e);
@@ -427,8 +424,6 @@ function initializeAudioPlayer() {
             });
             playIcon.textContent = '⏸️';
             isPlaying = true;
-            // Save preference
-            localStorage.setItem('audioPlaying', 'true');
         }
     }
     
@@ -438,14 +433,10 @@ function initializeAudioPlayer() {
             audio.muted = false;
             muteIcon.textContent = '🔊';
             isMuted = false;
-            // Save preference
-            localStorage.setItem('audioMuted', 'false');
         } else {
             audio.muted = true;
             muteIcon.textContent = '🔇';
             isMuted = true;
-            // Save preference
-            localStorage.setItem('audioMuted', 'true');
         }
     }
     
@@ -580,31 +571,14 @@ function initializeAudioPlayer() {
         isPlaying = false;
     });
     
-    // Initialize player state based on saved preferences
-    function initializePlayerState() {
-        // Set initial mute state
-        audio.muted = isMuted;
-        muteIcon.textContent = isMuted ? '🔇' : '🔊';
-        
-        // Set initial play state
-        if (isPlaying) {
-            playIcon.textContent = '⏸️';
-            // Try to auto-play, but don't show error if it fails
-            audio.play().catch(() => {
-                // Auto-play was blocked, this is normal
-                console.log('Auto-play blocked by browser (normal behavior)');
-                // Update UI to show paused state
-                playIcon.textContent = '▶️';
-                isPlaying = false;
-                localStorage.setItem('audioPlaying', 'false');
-            });
-        } else {
-            playIcon.textContent = '▶️';
-        }
-    }
-    
-    // Auto-play attempt when audio is ready
-    audio.addEventListener('canplaythrough', initializePlayerState);
+    // Auto-play attempt (will be blocked by browser, but we handle it gracefully)
+    audio.addEventListener('canplaythrough', () => {
+        // Try to auto-play, but don't show error if it fails
+        audio.play().catch(() => {
+            // Auto-play was blocked, this is normal
+            console.log('Auto-play blocked by browser (normal behavior)');
+        });
+    });
     
     // Handle audio loading errors
     audio.addEventListener('error', (e) => {
@@ -652,33 +626,6 @@ function initializeAudioPlayer() {
             btn.style.transform = '';
         });
     });
-    
-    // Additional auto-play attempt after page load
-    window.addEventListener('load', () => {
-        // Small delay to ensure everything is loaded
-        setTimeout(() => {
-            if (isPlaying && audio.paused) {
-                audio.play().catch(() => {
-                    console.log('Auto-play blocked after page load (normal behavior)');
-                });
-            }
-        }, 1000);
-    });
-    
-    // Try auto-play on user interaction (required by some browsers)
-    const tryAutoPlay = () => {
-        if (isPlaying && audio.paused) {
-            audio.play().then(() => {
-                console.log('Audio started playing after user interaction');
-            }).catch(() => {
-                console.log('Auto-play still blocked');
-            });
-        }
-    };
-    
-    // Add click listener to document for auto-play
-    document.addEventListener('click', tryAutoPlay, { once: true });
-    document.addEventListener('touchstart', tryAutoPlay, { once: true });
 }
 
 // Add console message for developer
